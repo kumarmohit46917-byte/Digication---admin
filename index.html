@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="admin-icon-192.png">
+<link rel="apple-touch-icon" href="admin-icon-192.png">
+<meta name="theme-color" content="#1e1b4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DIGI Admin">
+<title>DIGICATION Admin — Owner Control Panel</title>
+<style>
+  :root{--bg:#f1f5f9;--card:#ffffff;--ink:#0f172a;--ink2:#475569;--line:#e2e8f0;--accent:#4338ca;--accentSoft:#eef2ff;--good:#15803d;--goodBg:#dcfce7;--bad:#b91c1c;--badBg:#fee2e2;--warn:#b45309;--warnBg:#fef3c7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .top{background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:20}
+  .top h1{margin:0;font-size:17px}
+  .top small{opacity:.85;font-size:12px}
+  .wrap{max-width:960px;margin:0 auto;padding:14px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .kpi span{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase}
+  .kpi b{display:block;font-size:22px;margin-top:4px}
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink2);padding:9px 14px;border-radius:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .panel.on{display:block}
+  .fgrp{margin-bottom:10px}
+  .fgrp label{display:block;font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:4px}
+  .fgrp input,.fgrp select,.fgrp textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13.5px}
+  .btn{border:none;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;font-size:13px}
+  .btn.pri{background:var(--accent);color:#fff}
+  .btn.ok{background:var(--good);color:#fff;padding:6px 10px;font-size:12px}
+  .btn.bad{background:var(--bad);color:#fff;padding:6px 10px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:var(--bg);font-size:11px;text-transform:uppercase;color:var(--ink2)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}
+  .badge.ok{background:var(--goodBg);color:var(--good)}
+  .badge.pend{background:var(--warnBg);color:var(--warn)}
+  .badge.rej{background:var(--badBg);color:var(--bad)}
+  #lockScreen{position:fixed;inset:0;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .lock-box{background:#1e293b;padding:22px;border-radius:18px;width:100%;max-width:340px;text-align:center}
+  .lock-box input{width:100%;padding:11px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:16px;text-align:center;margin:12px 0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;display:none;z-index:80}
+
+  .lock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin:10px 0}
+  .lock-pill{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f8fafc;text-align:left}
+  .lock-pill.free{background:var(--goodBg);border-color:#86efac;color:var(--good)}
+  .lock-pill.locked{background:var(--badBg);border-color:#fca5a5;color:var(--bad)}
+  .chk-row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .chk-row label{display:flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--line);padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="lock-box">
+    <h2 style="margin:0 0 6px">&#128274; DIGICATION Admin</h2>
+    <div style="font-size:12.5px;color:#94a3b8">Owner PIN daalein (Default: 2026)</div>
+    <input type="password" id="pinIn" placeholder="Enter PIN">
+    <button class="btn pri" id="pinBtn" style="width:100%">Unlock Dashboard</button>
+  </div>
+</div>
+
+<div class="top">
+  <div>
+    <h1>&#128081; DIGICATION Owner Admin</h1>
+    <small>Students, Installs, Payments &amp; Live Question Updates</small>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="appSel" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(15,23,42,.55);color:#fff;font-weight:700;font-size:12.5px"><option value="DIGICATION-12">DIGICATION Class 12</option></select><button class="btn" id="installAdmBtn" style="display:none;background:#facc15;color:#0f172a">&#128242; Install App</button><button class="btn" id="refreshBtn" style="background:rgba(255,255,255,.18);color:#fff">&#128260; Refresh</button></div>
+</div>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><span>Total Installs</span><b id="kInstalls">0</b></div>
+    <div class="kpi"><span>Students Logged In</span><b id="kStudents">0</b></div>
+    <div class="kpi"><span>Payments / Revenue</span><b id="kRevenue">&#8377;0</b></div>
+    <div class="kpi"><span>Live Questions</span><b id="kQuestions">0</b></div>
+  </div>
+
+  <div class="tabs" id="tabBar">
+    <button type="button" data-t="subs" class="on">&#128179; Payments &amp; PRO</button>
+    <button type="button" data-t="students">&#127891; Students Data</button>
+    <button type="button" data-t="addq">&#10133; Objectives (Add/Edit/Del)</button>
+    <button type="button" data-t="cms">&#128218; Content CMS (All Sections)</button>
+    <button type="button" data-t="locks">&#128274; Lock Control</button>
+    <button type="button" data-t="apps">&#128640; My Apps (Multi-App)</button>
+    <button type="button" data-t="settings">&#9881; Setup URL</button>
+  </div>
+
+  <div class="panel on" id="p_subs">
+    
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px">
+      <div style="background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px">
+        <h4 style="margin:0 0 8px">&#127873; Friend / Specific Person ko Free PRO Dein</h4>
+        <div class="fgrp"><label>Friend Name</label><input type="text" id="vipName" placeholder="e.g. Rahul Kumar"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fgrp"><label>Mobile Number</label><input type="text" id="vipPhone" placeholder="10-digit mobile"></div>
+          <div class="fgrp"><label>Email (Optional)</label><input type="email" id="vipEmail" placeholder="friend@gmail.com"></div>
+        </div>
+        <div class="fgrp"><label>Plan Label</label><input type="text" id="vipPlan" value="Friend Free PRO"></div>
+        <button class="btn pri" id="grantProBtn" style="width:100%">&#127873; Grant Free PRO Access</button>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px">
+        <h4 style="margin:0 0 8px">&#128176; Apne Man se Price &amp; UPI Set Karein</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fgrp"><label>Monthly Price (&#8377;)</label><input type="number" id="prMonthly" value="49" min="1"></div>
+          <div class="fgrp"><label>Full Year Price (&#8377;)</label><input type="number" id="prYearly" value="149" min="1"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fgrp"><label>UPI ID</label><input type="text" id="prUpiId" value="8757895996-3@ybl"></div>
+          <div class="fgrp"><label>UPI Name</label><input type="text" id="prUpiName" value="Vimla Devi"></div>
+        </div>
+        <button class="btn pri" id="savePricingBtn" style="width:100%">&#128190; Save Price &amp; UPI to App</button>
+      </div>
+    </div>
+    <h3 style="margin-top:0">UPI Payments &amp; Approval</h3>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Student</th><th>Mobile / Email</th><th>Plan &amp; Amt</th><th>UTR</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="tbSubs"><tr><td colspan="6">Setup me Script URL daalkar Refresh dabayein.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="p_students">
+    <h3 style="margin-top:0">Registered Students</h3>
+    <input type="text" id="stuSearch" placeholder="Search name, mobile, email, school..." style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px">
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Name</th><th>Mobile</th><th>Email</th><th>School</th><th>Stream / Target</th><th>Time</th></tr></thead>
+        <tbody id="tbStudents"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="p_addq">
+    <h3 style="margin-top:0" id="qFormTitle">Add / Edit Objective Question (Quiz + Practice Dono me Judega!)</h3>
+    <input type="hidden" id="qEditRow" value="">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fgrp"><label>Subject</label>
+        <select id="qSubj"><option value="hi">Hindi (दिगंत)</option><option value="en">English (Rainbow)</option></select>
+      </div>
+      <div class="fgrp"><label>Section</label>
+        <select id="qSec">
+          <option value="hi_gadya">Hindi Gadya</option>
+          <option value="hi_padya">Hindi Padya</option>
+          <option value="en_prose">English Prose</option>
+          <option value="en_poetry">English Poetry</option>
+          <option value="en_grm">English Grammar</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fgrp"><label>Target Chapter (Practice &amp; Quiz dono ke liye)</label>
+        <select id="qChId"></select>
+      </div>
+      <div class="fgrp"><label>Custom Tag (Optional)</label><input type="text" id="qTag" placeholder="e.g. Board 2025 / Live Update"></div>
+    </div>
+    <div class="fgrp"><label>Question</label><textarea id="qText" rows="2" placeholder="Write question here..."></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="fgrp"><label>Option A</label><input type="text" id="qA"></div>
+      <div class="fgrp"><label>Option B</label><input type="text" id="qB"></div>
+      <div class="fgrp"><label>Option C</label><input type="text" id="qC"></div>
+      <div class="fgrp"><label>Option D</label><input type="text" id="qD"></div>
+    </div>
+    <div class="fgrp"><label>Exact Correct Answer (Options me se ek)</label><input type="text" id="qAns" placeholder="Paste exact correct option text"></div>
+    <div class="fgrp"><label>Explanation (Optional)</label><input type="text" id="qExp"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn pri" id="addQBtn" style="flex:1">&#10133; Publish Question to App</button>
+      <button class="btn" id="cancelQEditBtn" style="display:none;background:var(--bg);border:1px solid var(--line)">Cancel Edit</button>
+    </div>
+
+    <h4 style="margin:18px 0 8px">Published Live Questions (Edit ya Delete karein)</h4>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Chapter / Tag</th><th>Question</th><th>Answer</th><th>Action</th></tr></thead>
+        <tbody id="tbQs"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="p_cms">
+    <h3 style="margin-top:0">&#128218; Full App Content CMS (Add / Edit / Delete)</h3>
+    <p style="font-size:12.5px;color:var(--ink2);margin-top:0">Yahan se aap Summary, Long/Short Q&amp;A, Flashcards (लेखक परिचय), aur Writers Master Table me kuch bhi jod, badal, ya hata sakte hain.</p>
+    <input type="hidden" id="cmsEditRow" value="">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fgrp"><label>Section Type</label>
+        <select id="cmsType">
+          <option value="long_qa">Long / Short Q&amp;A (Hindi &amp; English)</option>
+          <option value="summary">Chapter Summary (सारांश)</option>
+          <option value="flashcard">Flashcards (लेखक परिचय + जन्म/निधन)</option>
+          <option value="writer">Writers Master Table (तालिका)</option>
+        </select>
+      </div>
+      <div class="fgrp"><label>Action Mode</label>
+        <select id="cmsMode">
+          <option value="add">Add New (Naya Jodein)</option>
+          <option value="replace">Edit / Replace Existing</option>
+          <option value="delete">Hide / Delete Existing</option>
+        </select>
+      </div>
+    </div>
+    <div class="fgrp" id="cmsTargetWrap"><label id="cmsTargetLbl">Target Chapter</label>
+      <select id="cmsTarget"></select>
+    </div>
+    <div id="cmsFields"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn pri" id="saveCmsBtn" style="flex:1">&#128190; Save to Live App</button>
+      <button class="btn" id="cancelCmsEditBtn" style="display:none;background:var(--bg);border:1px solid var(--line)">Cancel Edit</button>
+    </div>
+
+    <h4 style="margin:18px 0 8px">Live CMS Changes (Edit / Delete)</h4>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Type</th><th>Target</th><th>Details</th><th>Action</th></tr></thead>
+        <tbody id="tbCms"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="p_locks">
+    <h3 style="margin-top:0">&#128274; App Lock Control (Jishme Chahein Lock Lagayein!)</h3>
+    <p style="font-size:12.5px;color:var(--ink2);margin-top:0">Yahan se aap decide kar sakte hain ki bina subscription ke bacche kya-kya free padh sakte hain aur kya locked rahega.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+      <div class="fgrp"><label>Hindi Gadya Free Chapters (0-16)</label><input type="number" id="lkHiGadya" min="0" max="16" value="2"></div>
+      <div class="fgrp"><label>Hindi Padya Free Chapters (0-13)</label><input type="number" id="lkHiPadya" min="0" max="13" value="2"></div>
+      <div class="fgrp"><label>English Prose Free Chapters (0-11)</label><input type="number" id="lkEnProse" min="0" max="11" value="2"></div>
+      <div class="fgrp"><label>English Poetry Free Chapters (0-10)</label><input type="number" id="lkEnPoetry" min="0" max="10" value="2"></div>
+      <div class="fgrp"><label>Flashcards Free Cards (0-29)</label><input type="number" id="lkFlash" min="0" max="29" value="2"></div>
+      <div class="fgrp"><label>Hindi Grammar Free Topics (0-10)</label><input type="number" id="lkHiGrm" min="0" max="10" value="2"></div>
+      <div class="fgrp"><label>English Grammar Free Topics (0-8)</label><input type="number" id="lkEnGrm" min="0" max="8" value="2"></div>
+    </div>
+    <div class="chk-row">
+      <label><input type="checkbox" id="lkTable" checked> Lock Master Table</label>
+      <label><input type="checkbox" id="lkExam" checked> Lock Exam Mode</label>
+      <label><input type="checkbox" id="lkSummaries" checked> Lock Summaries (ch 3+)</label>
+      <label><input type="checkbox" id="lkLongQa" checked> Lock Long Q&amp;A (ch 3+)</label>
+      <label><input type="checkbox" id="lkPdf" checked> Lock PDF Notes (ch 3+)</label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button class="btn pri" id="saveLocksBtn">&#128190; Save Locks to Live App</button>
+      <button class="btn" id="resetLocksBtn" style="background:var(--bg);border:1px solid var(--line)">&#8634; Reset Default (First 2 Free)</button>
+    </div>
+    <h4 style="margin:14px 0 6px">Individual Chapter Lock/Unlock (Click karke badlein)</h4>
+    <div id="chLockGrid" class="lock-grid"></div>
+  </div>
+
+
+  <div class="panel" id="p_apps">
+    <h3 style="margin-top:0">&#128640; Multi-App Master Hub (Naye Apps Jodein &amp; Control Karein)</h3>
+    <p style="font-size:12.5px;color:var(--ink2);margin-top:0">Aage aap jo bhi naya app banayenge (jaise Class 11, Class 10, Physics Master, etc.), use yahan add karein. Ek hi DIGI Admin app se sabhi apps ke Students, Payments, Locks, Price aur Questions control honge!</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px">
+      <div class="fgrp"><label>New App ID (No spaces)</label><input type="text" id="newAppId" placeholder="e.g. DIGICATION-11"></div>
+      <div class="fgrp"><label>App Name</label><input type="text" id="newAppName" placeholder="e.g. DIGICATION Class 11"></div>
+      <div class="fgrp"><label>Live App URL (Optional)</label><input type="url" id="newAppUrl" placeholder="https://..."></div>
+      <div class="fgrp" style="display:flex;align-items:flex-end"><button class="btn pri" id="addAppBtn" style="width:100%">&#10133; Add New App</button></div>
+    </div>
+
+    <h4 style="margin:10px 0 6px">Connected Apps</h4>
+    <div style="overflow-x:auto;margin-bottom:16px">
+      <table>
+        <thead><tr><th>App ID</th><th>Name</th><th>URL</th><th>Action</th></tr></thead>
+        <tbody id="tbApps"></tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:10px 0 6px">&#128279; Naye App ko Connect karne ka Code (Copy &amp; Paste)</h4>
+    <p style="font-size:12px;color:var(--ink2);margin-top:0">Apne kisi bhi naye HTML/PWA app ke &lt;script&gt; me bas ye chhota code paste karein — wo turant is Admin panel se jud jayega:</p>
+    <textarea id="appSdkCode" rows="7" readonly style="width:100%;font-family:monospace;font-size:11.5px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f172a;color:#e2e8f0"></textarea>
+  </div>
+
+  <div class="panel" id="p_settings">
+    <h3 style="margin-top:0">Google Apps Script Setup</h3>
+    <div class="fgrp"><label>Google Apps Script Web App URL</label><input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
+    <div class="fgrp"><label>Change Admin PIN</label><input type="text" id="cfgPin" placeholder="2026"></div>
+    <button class="btn pri" id="saveCfgBtn">Save Settings &amp; Connect</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function toast(m){ var t=$("toast"); t.textContent=m; t.style.display="block"; setTimeout(function(){t.style.display="none";},2600); }
+  function getCfg(){ try{ return JSON.parse(localStorage.getItem("dig_admin_cfg")||"{}"); }catch(e){ return {}; } }
+  function setCfg(o){ try{ localStorage.setItem("dig_admin_cfg", JSON.stringify(o)); }catch(e){} }
+
+  var cfg = getCfg();
+  if(!cfg.url) cfg.url = "https://script.google.com/macros/s/AKfycbw1m1G8Dyd8jNMk_BqqtFrCZQInDtyyaW4ZA-8-_SYWrttT9qBQfY56z_iGL5Agp_gk/exec";
+  var pin = cfg.pin || "2026";
+  $("pinBtn").addEventListener("click", function(){
+    if($("pinIn").value === pin){ $("lockScreen").style.display="none"; loadData(); }
+    else toast("Galat PIN!");
+  });
+
+  var tbs = $("tabBar").querySelectorAll("button");
+  for(var i=0;i<tbs.length;i++){
+    tbs[i].addEventListener("click", function(){
+      for(var j=0;j<tbs.length;j++) tbs[j].classList.remove("on");
+      this.classList.add("on");
+      var t = this.getAttribute("data-t");
+      var ps = document.querySelectorAll(".panel");
+      for(var k=0;k<ps.length;k++) ps[k].classList.remove("on");
+      $("p_"+t).classList.add("on");
+    });
+  }
+
+  $("cfgUrl").value = cfg.url || "";
+  $("cfgPin").value = pin;
+  $("saveCfgBtn").addEventListener("click", function(){
+    cfg.url = ($("cfgUrl").value||"").trim();
+    cfg.pin = ($("cfgPin").value||"").trim() || "2026";
+    pin = cfg.pin;
+    setCfg(cfg);
+    toast("Settings Saved!");
+    loadData();
+  });
+
+  var activeApp = localStorage.getItem("dig_active_app") || "DIGICATION-12";
+  var appsList = [{id:"DIGICATION-12", name:"DIGICATION Class 12", url:"https://kumarmohit46917-byte.github.io/Digication/"}];
+  var allStudents = [];
+  function renderStudents(){
+    var q = ($("stuSearch").value||"").toLowerCase().trim();
+    var h = "";
+    for(var i=0;i<allStudents.length;i++){
+      var r = allStudents[i];
+      var txt = (r[1]+" "+r[2]+" "+r[3]+" "+r[4]).toLowerCase();
+      if(q && txt.indexOf(q)===-1) continue;
+      h += "<tr><td><b>"+esc(r[1])+"</b></td><td>"+esc(r[2])+"</td><td>"+esc(r[3])+"</td><td>"+esc(r[4])+"</td><td>"+esc(r[5])+" ("+esc(r[6])+")</td><td>"+esc(String(r[0]).slice(0,16))+"</td></tr>";
+    }
+    $("tbStudents").innerHTML = h || "<tr><td colspan='6'>No students yet.</td></tr>";
+  }
+  $("stuSearch").addEventListener("input", renderStudents);
+
+  function postAction(payload){
+    if(!payload.app) payload.app = activeApp;
+    if(!cfg.url){ toast("Pehle Setup tab me Script URL daalein!"); return Promise.resolve(); }
+    return fetch(cfg.url, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(payload)});
+  }
+
+
+  var DEFAULT_LOCKS = {
+    freeHiGadya:2, freeHiPadya:2, freeEnProse:2, freeEnPoetry:2,
+    freeFlashcards:2, freeHiGrm:2, freeEnGrm:2,
+    lockSummaries:true, lockTable:true, lockExam:true, lockLongQa:true, lockPdf:true,
+    lockChapters:{}
+  };
+  var lockCfg = JSON.parse(JSON.stringify(DEFAULT_LOCKS));
+  var ALL_CH_META = [
+    ["hi:0","Hi G1: बातचीत"],["hi:1","Hi G2: उसने कहा था"],["hi:2","Hi G3: संपूर्ण क्रांति"],["hi:3","Hi G4: अर्धनारीश्वर"],
+    ["hi:4","Hi G5: रोज"],["hi:5","Hi G6: एक लेख और एक पत्र"],["hi:6","Hi G7: ओ सदानीरा"],["hi:7","Hi G8: सिपाही की माँ"],
+    ["hi:8","Hi G9: प्रगीत और समाज"],["hi:9","Hi G10: जूठन"],["hi:10","Hi G11: हँसते हुए मेरा अकेलापन"],["hi:11","Hi G12: तिरिछ"],
+    ["hi:12","Hi G13: शिक्षा"],["hi:13","Hi G14: रस्सी का टुकड़ा"],["hi:14","Hi G15: क्लर्क की मौत"],["hi:15","Hi G16: पेशगी"],
+    ["hi:16","Hi P1: कड़बक"],["hi:17","Hi P2: पद (सूरदास)"],["hi:18","Hi P3: पद (तुलसीदास)"],["hi:19","Hi P4: छप्पय"],
+    ["hi:20","Hi P5: कवित्त"],["hi:21","Hi P6: तुमुल कोलाहल"],["hi:22","Hi P7: पुत्र वियोग"],["hi:23","Hi P8: उषा"],
+    ["hi:24","Hi P9: जन-जन का चेहरा"],["hi:25","Hi P10: अधिनायक"],["hi:26","Hi P11: प्यारे नन्हे बेटे"],["hi:27","Hi P12: हार-जीत"],["hi:28","Hi P13: गाँव का घर"],
+    ["ep:0","En Prose 1: Indian Civilization"],["ep:1","En Prose 2: Bharat is My Home"],["ep:2","En Prose 3: A Pinch of Snuff"],["ep:3","En Prose 4: I Have a Dream"],
+    ["ep:4","En Prose 5: Ideas That Have Helped"],["ep:5","En Prose 6: The Artist"],["ep:6","En Prose 7: A Child is Born"],["ep:7","En Prose 8: How Free is the Press"],
+    ["ep:8","En Prose 9: The Earth"],["ep:9","En Prose 10: India Through Traveller"],["ep:10","En Prose 11: A Marriage Proposal"],
+    ["epo:0","En Poetry 1: Sweetest Love"],["epo:1","En Poetry 2: Song of Myself"],["epo:2","En Poetry 3: Now the Leaves"],["epo:3","En Poetry 4: Ode to Autumn"],
+    ["epo:4","En Poetry 5: An Epitaph"],["epo:5","En Poetry 6: The Soldier"],["epo:6","En Poetry 7: Macavity"],["epo:7","En Poetry 8: Fire-Hymn"],
+    ["epo:8","En Poetry 9: Snake"],["epo:9","En Poetry 10: My Grandmother's House"]
+  ];
+  function isChLockedByDefault(key){
+    var parts = key.split(":"); var sec = parts[0], idx = Number(parts[1]);
+    if(sec==="hi"){ return idx < 16 ? idx >= lockCfg.freeHiGadya : (idx - 16) >= lockCfg.freeHiPadya; }
+    if(sec==="ep") return idx >= lockCfg.freeEnProse;
+    if(sec==="epo") return idx >= lockCfg.freeEnPoetry;
+    return true;
+  }
+  function renderLockUi(){
+    $("lkHiGadya").value = lockCfg.freeHiGadya;
+    $("lkHiPadya").value = lockCfg.freeHiPadya;
+    $("lkEnProse").value = lockCfg.freeEnProse;
+    $("lkEnPoetry").value = lockCfg.freeEnPoetry;
+    $("lkFlash").value = lockCfg.freeFlashcards;
+    $("lkHiGrm").value = lockCfg.freeHiGrm;
+    $("lkEnGrm").value = lockCfg.freeEnGrm;
+    $("lkTable").checked = !!lockCfg.lockTable;
+    $("lkExam").checked = !!lockCfg.lockExam;
+    $("lkSummaries").checked = !!lockCfg.lockSummaries;
+    $("lkLongQa").checked = !!lockCfg.lockLongQa;
+    $("lkPdf").checked = !!lockCfg.lockPdf;
+    var gh = "", ov = lockCfg.lockChapters || {};
+    for(var i=0;i<ALL_CH_META.length;i++){
+      var k = ALL_CH_META[i][0], nm = ALL_CH_META[i][1];
+      var locked = (typeof ov[k] === "boolean") ? ov[k] : isChLockedByDefault(k);
+      gh += "<button type='button' class='lock-pill "+(locked?"locked":"free")+"' data-lk='"+k+"'><span>"+esc(nm)+"</span><span>"+(locked?"🔒":"🔓")+"</span></button>";
+    }
+    $("chLockGrid").innerHTML = gh;
+    var btns = $("chLockGrid").querySelectorAll("button");
+    for(var j=0;j<btns.length;j++){
+      btns[j].addEventListener("click", function(){
+        var k = this.getAttribute("data-lk");
+        if(!lockCfg.lockChapters) lockCfg.lockChapters = {};
+        var cur = (typeof lockCfg.lockChapters[k] === "boolean") ? lockCfg.lockChapters[k] : isChLockedByDefault(k);
+        lockCfg.lockChapters[k] = !cur;
+        renderLockUi();
+      });
+    }
+  }
+  function syncLockInputs(){
+    lockCfg.freeHiGadya = Math.max(0, Number($("lkHiGadya").value||0));
+    lockCfg.freeHiPadya = Math.max(0, Number($("lkHiPadya").value||0));
+    lockCfg.freeEnProse = Math.max(0, Number($("lkEnProse").value||0));
+    lockCfg.freeEnPoetry = Math.max(0, Number($("lkEnPoetry").value||0));
+    lockCfg.freeFlashcards = Math.max(0, Number($("lkFlash").value||0));
+    lockCfg.freeHiGrm = Math.max(0, Number($("lkHiGrm").value||0));
+    lockCfg.freeEnGrm = Math.max(0, Number($("lkEnGrm").value||0));
+    lockCfg.lockTable = $("lkTable").checked;
+    lockCfg.lockExam = $("lkExam").checked;
+    lockCfg.lockSummaries = $("lkSummaries").checked;
+    lockCfg.lockLongQa = $("lkLongQa").checked;
+    lockCfg.lockPdf = $("lkPdf").checked;
+  }
+  ["lkHiGadya","lkHiPadya","lkEnProse","lkEnPoetry"].forEach(function(id){
+    $(id).addEventListener("change", function(){ syncLockInputs(); renderLockUi(); });
+  });
+  $("saveLocksBtn").addEventListener("click", function(){
+    syncLockInputs();
+    postAction({action:"save_locks", locks:lockCfg}).then(function(){
+      toast("Locks Saved! App me turant update ho jayega.");
+    });
+  });
+  $("resetLocksBtn").addEventListener("click", function(){
+    lockCfg = JSON.parse(JSON.stringify(DEFAULT_LOCKS));
+    renderLockUi();
+    toast("Reset ho gaya! Save button dabayein.");
+  });
+  renderLockUi();
+
+
+  $("grantProBtn").addEventListener("click", function(){
+    var nm = ($("vipName").value||"").trim() || "Friend VIP";
+    var ph = ($("vipPhone").value||"").trim();
+    var em = ($("vipEmail").value||"").trim();
+    var pl = ($("vipPlan").value||"").trim() || "Friend Free PRO";
+    if(!ph && !em){ toast("Friend ka Mobile ya Email daalein!"); return; }
+    postAction({action:"grant_free_pro", name:nm, phone:ph, email:em, plan:pl}).then(function(){
+      toast("🎁 Free PRO Granted to " + nm + "!");
+      $("vipName").value=""; $("vipPhone").value=""; $("vipEmail").value="";
+      setTimeout(loadData, 1000);
+    });
+  });
+  $("savePricingBtn").addEventListener("click", function(){
+    var pr = {
+      monthlyPrice: Math.max(1, Number($("prMonthly").value||49)),
+      yearlyPrice: Math.max(1, Number($("prYearly").value||149)),
+      upiId: ($("prUpiId").value||"").trim() || "8757895996-3@ybl",
+      upiName: ($("prUpiName").value||"").trim() || "Vimla Devi"
+    };
+    postAction({action:"save_pricing", pricing:pr}).then(function(){
+      toast("💰 Price & UPI Updated in Live App!");
+    });
+  });
+
+
+  function renderAppsUi(){
+    var sel = $("appSel"), cur = activeApp, oh = "";
+    for(var i=0;i<appsList.length;i++){
+      var a = appsList[i];
+      oh += "<option value='"+esc(a.id)+"'"+(a.id===cur?" selected":"")+">"+esc(a.name)+" ("+esc(a.id)+")</option>";
+    }
+    sel.innerHTML = oh;
+    var th = "";
+    for(var j=0;j<appsList.length;j++){
+      var ap = appsList[j];
+      th += "<tr><td><code>"+esc(ap.id)+"</code></td><td><b>"+esc(ap.name)+"</b></td><td>"+(ap.url?"<a href='"+esc(ap.url)+"' target='_blank'>Open</a>":"—")+"</td>"+
+            "<td><button class='btn pri' style='padding:5px 10px;font-size:11.5px' data-sw='"+esc(ap.id)+"'>Control</button>"+
+            (ap.id!=="DIGICATION-12"?" <button class='btn bad' data-da='"+j+"'>Remove</button>":"")+"</td></tr>";
+    }
+    $("tbApps").innerHTML = th;
+    var sws = $("tbApps").querySelectorAll("[data-sw]");
+    for(var k=0;k<sws.length;k++){
+      sws[k].addEventListener("click", function(){
+        activeApp = this.getAttribute("data-sw");
+        localStorage.setItem("dig_active_app", activeApp);
+        renderAppsUi(); loadData();
+      });
+    }
+    var das = $("tbApps").querySelectorAll("[data-da]");
+    for(var m=0;m<das.length;m++){
+      das[m].addEventListener("click", function(){
+        appsList.splice(+this.getAttribute("data-da"), 1);
+        postAction({action:"save_apps", apps:appsList}).then(function(){ toast("App Removed!"); renderAppsUi(); });
+      });
+    }
+    $("appSdkCode").value =
+      '<script>\n' +
+      'const DIGI_ADMIN = { url: "' + (cfg.url||"") + '", app: "' + activeApp + '" };\n' +
+      '// 1. Log Install: fetch(DIGI_ADMIN.url, {method:"POST", mode:"no-cors", body:JSON.stringify({action:"log_install", app:DIGI_ADMIN.app, platform:navigator.platform})});\n' +
+      '// 2. Fetch Locks & Price: fetch(DIGI_ADMIN.url + "?action=get_locks&app=" + encodeURIComponent(DIGI_ADMIN.app)).then(r=>r.json()).then(console.log);\n' +
+      '// 3. Check PRO: fetch(DIGI_ADMIN.url + "?action=check_pro&app=" + encodeURIComponent(DIGI_ADMIN.app) + "&phone=MOBILE").then(r=>r.json()).then(console.log);\n' +
+      '<\/script>';
+  }
+  $("appSel").addEventListener("change", function(){
+    activeApp = this.value;
+    localStorage.setItem("dig_active_app", activeApp);
+    renderAppsUi(); loadData();
+  });
+  $("addAppBtn").addEventListener("click", function(){
+    var id = ($("newAppId").value||"").trim().replace(/\s+/g,"-").toUpperCase();
+    var nm = ($("newAppName").value||"").trim();
+    var ur = ($("newAppUrl").value||"").trim();
+    if(!id || !nm){ toast("App ID aur App Name daalein!"); return; }
+    if(appsList.some(function(x){return x.id===id;})){ toast("Ye App ID pehle se hai!"); return; }
+    appsList.push({id:id, name:nm, url:ur});
+    postAction({action:"save_apps", apps:appsList}).then(function(){
+      toast("🚀 " + nm + " Connected!");
+      $("newAppId").value=""; $("newAppName").value=""; $("newAppUrl").value="";
+      activeApp = id; localStorage.setItem("dig_active_app", activeApp);
+      renderAppsUi(); loadData();
+    });
+  });
+  renderAppsUi();
+
+  function loadData(){
+    if(!cfg.url){ toast("Setup tab me Google Apps Script URL daalein"); return; }
+    toast("Loading live data...");
+    fetch(cfg.url + "?action=admin_dashboard&app=" + encodeURIComponent(activeApp)).then(function(r){ return r.json(); }).then(function(d){
+      if(Array.isArray(d.apps) && d.apps.length){ appsList = d.apps; renderAppsUi(); }
+      $("kInstalls").textContent = d.installs || 0;
+      allStudents = d.students || [];
+      $("kStudents").textContent = allStudents.length;
+      renderStudents();
+
+      var subs = d.subscriptions || [], rev = 0, sh = "";
+      for(var i=0;i<subs.length;i++){
+        var s = subs[i], st = String(s.status||"PENDING").toUpperCase();
+        if(st==="APPROVED") rev += Number(s.amount||0);
+        var bCls = st==="APPROVED" ? "ok" : (st==="REJECTED" ? "rej" : "pend");
+        sh += "<tr><td><b>"+esc(s.name)+"</b><br><small>"+esc(s.school)+"</small></td>"+
+              "<td>"+esc(s.phone)+"<br><small>"+esc(s.email)+"</small></td>"+
+              "<td>"+esc(s.plan)+"<br><b>&#8377;"+esc(s.amount)+"</b></td>"+
+              "<td><code>"+esc(s.utr)+"</code></td>"+
+              "<td><span class='badge "+bCls+"'>"+esc(st)+"</span></td>"+
+              "<td><button class='btn ok' data-act='APPROVED' data-r='"+s.row+"'>Approve</button> <button class='btn bad' data-act='REJECTED' data-r='"+s.row+"'>Reject</button></td></tr>";
+      }
+      $("kRevenue").textContent = "₹" + rev;
+      $("tbSubs").innerHTML = sh || "<tr><td colspan='6'>No payments yet.</td></tr>";
+      var sbs = $("tbSubs").querySelectorAll("button");
+      for(var j=0;j<sbs.length;j++){
+        sbs[j].addEventListener("click", function(){
+          var row = +this.getAttribute("data-r"), st = this.getAttribute("data-act");
+          postAction({action:"set_sub_status", row:row, status:st}).then(function(){ toast("Updated to "+st); setTimeout(loadData, 1000); });
+        });
+      }
+
+      var qs = d.questions || [], qh = "";
+      window.__admQs = qs;
+      $("kQuestions").textContent = qs.length;
+      for(var k=0;k<qs.length;k++){
+        var q = qs[k];
+        qh += "<tr><td><b>"+esc(q.chId||q.sec)+"</b><br><small>"+esc(q.tag)+"</small></td><td>"+esc(q.q)+"</td><td><b>"+esc(q.ans)+"</b></td>"+
+              "<td style='white-space:nowrap'><button class='btn' style='background:var(--accentSoft);color:var(--accent);padding:6px 9px;font-size:12px' data-qe='"+k+"'>Edit</button> "+
+              "<button class='btn bad' data-qr='"+q.row+"'>Delete</button></td></tr>";
+      }
+      $("tbQs").innerHTML = qh || "<tr><td colspan='4'>No live questions added yet.</td></tr>";
+      var qes = $("tbQs").querySelectorAll("[data-qe]");
+      for(var me=0;me<qes.length;me++){
+        qes[me].addEventListener("click", function(){
+          var q = window.__admQs[+this.getAttribute("data-qe")];
+          if(!q) return;
+          $("qEditRow").value = q.row;
+          $("qSubj").value = q.subj || "hi";
+          $("qSec").value = q.sec || "hi_gadya";
+          populateQCh();
+          if(q.chId) $("qChId").value = q.chId;
+          $("qTag").value = q.tag || "";
+          $("qText").value = q.q || "";
+          $("qA").value = q.a || ""; $("qB").value = q.b || ""; $("qC").value = q.c || ""; $("qD").value = q.d || "";
+          $("qAns").value = q.ans || ""; $("qExp").value = q.exp || "";
+          $("addQBtn").textContent = "💾 Update Question";
+          $("cancelQEditBtn").style.display = "inline-block";
+          window.scrollTo({top:0, behavior:"smooth"});
+        });
+      }
+      var qbs = $("tbQs").querySelectorAll("[data-qr]");
+      for(var m=0;m<qbs.length;m++){
+        qbs[m].addEventListener("click", function(){
+          postAction({action:"delete_question", row:+this.getAttribute("data-qr")}).then(function(){ toast("Deleted!"); setTimeout(loadData, 1000); });
+        });
+      }
+
+      var cmsList = d.cms || [], ch = "";
+      window.__admCms = cmsList;
+      for(var ci=0;ci<cmsList.length;ci++){
+        var cm = cmsList[ci], pl = cm.payload || {};
+        var sumTxt = pl.q || pl.title || pl.ch || pl.au || pl.mode || JSON.stringify(pl).slice(0,80);
+        ch += "<tr><td><b>"+esc(cm.type)+"</b><br><small>"+esc(pl.mode||"add")+"</small></td><td>"+esc(cm.targetKey)+"</td><td>"+esc(sumTxt)+"</td>"+
+              "<td style='white-space:nowrap'><button class='btn' style='background:var(--accentSoft);color:var(--accent);padding:6px 9px;font-size:12px' data-ce='"+ci+"'>Edit</button> "+
+              "<button class='btn bad' data-cd='"+cm.row+"'>Delete</button></td></tr>";
+      }
+      $("tbCms").innerHTML = ch || "<tr><td colspan='4'>No CMS updates yet.</td></tr>";
+      var ces = $("tbCms").querySelectorAll("[data-ce]");
+      for(var ce=0;ce<ces.length;ce++){
+        ces[ce].addEventListener("click", function(){
+          var cm = window.__admCms[+this.getAttribute("data-ce")];
+          if(!cm) return;
+          $("cmsEditRow").value = cm.row;
+          $("cmsType").value = cm.type;
+          $("cmsMode").value = (cm.payload && cm.payload.mode) || "add";
+          renderCmsForm();
+          $("cmsTarget").value = cm.targetKey || "";
+          var pl = cm.payload || {};
+          if(cm.type==="long_qa"){ if($("cQaQ")) $("cQaQ").value=pl.q||""; if($("cQaA")) $("cQaA").value=pl.a||""; if($("cQaIdx")) $("cQaIdx").value=pl.idx!=null?pl.idx:""; }
+          if(cm.type==="summary"){ if($("cSumH")) $("cSumH").value=pl.heading||""; if($("cSumPts")) $("cSumPts").value=(pl.items||[]).join("\n"); }
+          if(cm.type==="flashcard"){ if($("cFlCh")) $("cFlCh").value=pl.ch||""; if($("cFlAu")) $("cFlAu").value=pl.au||""; if($("cFlDob")) $("cFlDob").value=pl.d||""; if($("cFlDod")) $("cFlDod").value=pl.m||""; }
+          if(cm.type==="writer"){ if($("cWrCh")) $("cWrCh").value=pl.ch||""; if($("cWrAu")) $("cWrAu").value=pl.au||""; if($("cWrGen")) $("cWrGen").value=pl.gen||""; if($("cWrDob")) $("cWrDob").value=pl.dob||""; if($("cWrDod")) $("cWrDod").value=pl.dod||""; if($("cWrSec")) $("cWrSec").value=pl.sec||"hi_gadya"; }
+          $("saveCmsBtn").textContent = "💾 Update CMS Item";
+          $("cancelCmsEditBtn").style.display = "inline-block";
+        });
+      }
+      var cds = $("tbCms").querySelectorAll("[data-cd]");
+      for(var cd=0;cd<cds.length;cd++){
+        cds[cd].addEventListener("click", function(){
+          postAction({action:"delete_cms", row:+this.getAttribute("data-cd")}).then(function(){ toast("CMS Item Deleted!"); setTimeout(loadData, 1000); });
+        });
+      }
+    }).catch(function(){ toast("Data load nahi hua—Script URL check karein."); });
+  }
+  $("refreshBtn").addEventListener("click", loadData);
+
+  function populateQCh(){
+    var sec = $("qSec").value, opts = "";
+    if(sec==="hi_gadya"){ for(var i=0;i<16;i++){ var cid="hg"+(i<9?"0":"")+(i+1); opts+="<option value='"+cid+"'>"+ALL_CH_META[i][1]+"</option>"; } }
+    else if(sec==="hi_padya"){ for(var i=16;i<29;i++){ var n=i-15; var cid="hpa"+(n<10?"0":"")+n; opts+="<option value='"+cid+"'>"+ALL_CH_META[i][1]+"</option>"; } }
+    else if(sec==="en_prose"){ for(var i=29;i<40;i++){ var n=i-28; var cid="ep"+(n<10?"0":"")+n; opts+="<option value='"+cid+"'>"+ALL_CH_META[i][1]+"</option>"; } }
+    else if(sec==="en_poetry"){ for(var i=40;i<50;i++){ var n=i-39; var cid="epo"+(n<10?"0":"")+n; opts+="<option value='"+cid+"'>"+ALL_CH_META[i][1]+"</option>"; } }
+    else { opts = "<option value='grm'>English Grammar</option>"; }
+    $("qChId").innerHTML = opts;
+  }
+  $("qSec").addEventListener("change", populateQCh);
+  populateQCh();
+
+  function resetQForm(){
+    $("qEditRow").value=""; $("qText").value=""; $("qA").value=""; $("qB").value=""; $("qC").value=""; $("qD").value=""; $("qAns").value=""; $("qExp").value="";
+    $("addQBtn").textContent = "➕ Publish Question to App"; $("cancelQEditBtn").style.display="none";
+  }
+  $("cancelQEditBtn").addEventListener("click", resetQForm);
+
+  $("addQBtn").addEventListener("click", function(){
+    var q = ($("qText").value||"").trim(), a = ($("qA").value||"").trim(), b = ($("qB").value||"").trim(), c = ($("qC").value||"").trim(), d = ($("qD").value||"").trim(), ans = ($("qAns").value||"").trim();
+    if(!q || !a || !b || !ans){ toast("Question, options aur Answer zaroori hain!"); return; }
+    var er = $("qEditRow").value;
+    var payload = {
+      action: er ? "update_question" : "add_question",
+      row: er ? Number(er) : undefined,
+      subj:$("qSubj").value, sec:$("qSec").value, chId:$("qChId").value,
+      tag:($("qTag").value||"").trim()||($("qChId").options[$("qChId").selectedIndex].text),
+      q:q, a:a, b:b, c:c||"None", d:d||"All", ans:ans, exp:($("qExp").value||"").trim()
+    };
+    postAction(payload).then(function(){
+      toast(er ? "Question Updated!" : "Question Published to Quiz & Practice!");
+      resetQForm();
+      setTimeout(loadData, 1000);
+    });
+  });
+
+  function renderCmsForm(){
+    var tp = $("cmsType").value, md = $("cmsMode").value;
+    var topts = "";
+    if(tp==="long_qa" || tp==="summary"){
+      for(var i=0;i<ALL_CH_META.length;i++) topts += "<option value='"+ALL_CH_META[i][0]+"'>"+esc(ALL_CH_META[i][1])+"</option>";
+    } else if(tp==="flashcard"){
+      if(md==="add") topts = "<option value='new'>New Card (Aakhir me Jodein)</option>";
+      else for(var i=0;i<29;i++) topts += "<option value='fc:"+i+"'>Card "+(i+1)+": "+esc(ALL_CH_META[i][1])+"</option>";
+    } else if(tp==="writer"){
+      if(md==="add") topts = "<option value='new'>New Row (Table me Naya Jodein)</option>";
+      else {
+        for(var i=0;i<29;i++){ var cid = i<16 ? "hg"+(i<9?"0":"")+(i+1) : "hpa"+(i-15<10?"0":"")+(i-15); topts += "<option value='"+cid+"'>"+esc(ALL_CH_META[i][1])+"</option>"; }
+        for(var i=29;i<40;i++){ var n=i-28; var cid="ep"+(n<10?"0":"")+n; topts += "<option value='"+cid+"'>"+esc(ALL_CH_META[i][1])+"</option>"; }
+        for(var i=40;i<50;i++){ var n=i-39; var cid="epo"+(n<10?"0":"")+n; topts += "<option value='"+cid+"'>"+esc(ALL_CH_META[i][1])+"</option>"; }
+      }
+    }
+    $("cmsTarget").innerHTML = topts;
+
+    var fh = "";
+    if(md==="delete"){
+      if(tp==="long_qa") fh = "<div class='fgrp'><label>Question Number to Delete (0 = 1st question, 1 = 2nd...)</label><input type='number' id='cQaIdx' value='0' min='0'></div>";
+      else fh = "<p style='font-size:12.5px;color:var(--bad)'>Selected item app se hide/delete ho jayega.</p>";
+    } else if(tp==="long_qa"){
+      fh = (md==="replace"?"<div class='fgrp'><label>Question Number to Edit (0 = 1st Q, 1 = 2nd Q...)</label><input type='number' id='cQaIdx' value='0' min='0'></div>":"")+
+           "<div class='fgrp'><label>Question</label><textarea id='cQaQ' rows='2' placeholder='Question likhein...'></textarea></div>"+
+           "<div class='fgrp'><label>Answer</label><textarea id='cQaA' rows='3' placeholder='Answer likhein...'></textarea></div>";
+    } else if(tp==="summary"){
+      fh = "<div class='fgrp'><label>Section Heading</label><input type='text' id='cSumH' value='मुख्य सारांश / Key Notes'></div>"+
+           "<div class='fgrp'><label>Summary Points (Har point nayi line me likhein)</label><textarea id='cSumPts' rows='4' placeholder='Line 1&#10;Line 2'></textarea></div>";
+    } else if(tp==="flashcard"){
+      fh = "<div class='fgrp'><label>Chapter Name</label><input type='text' id='cFlCh' placeholder='e.g. 1. बातचीत'></div>"+
+           "<div class='fgrp'><label>Author Name</label><input type='text' id='cFlAu' placeholder='e.g. बालकृष्ण भट्ट'></div>"+
+           "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>"+
+           "<div class='fgrp'><label>Birth Date (Optional)</label><input type='text' id='cFlDob' placeholder='23 जून 1844'></div>"+
+           "<div class='fgrp'><label>Death Date (Optional)</label><input type='text' id='cFlDod' placeholder='20 जुलाई 1914'></div></div>";
+    } else if(tp==="writer"){
+      fh = "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>"+
+           "<div class='fgrp'><label>Section</label><select id='cWrSec'><option value='hi_gadya'>हिंदी गद्य खंड</option><option value='hi_padya'>हिंदी पद्य खंड</option><option value='en_prose'>English Prose</option><option value='en_poetry'>English Poetry</option></select></div>"+
+           "<div class='fgrp'><label>Genre / विधा</label><input type='text' id='cWrGen' placeholder='निबंध / कहानी / Essay'></div></div>"+
+           "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>"+
+           "<div class='fgrp'><label>Chapter Name</label><input type='text' id='cWrCh'></div>"+
+           "<div class='fgrp'><label>Author / Writer</label><input type='text' id='cWrAu'></div>"+
+           "<div class='fgrp'><label>Birth (जन्म)</label><input type='text' id='cWrDob'></div>"+
+           "<div class='fgrp'><label>Death (निधन)</label><input type='text' id='cWrDod'></div></div>";
+    }
+    $("cmsFields").innerHTML = fh;
+  }
+  $("cmsType").addEventListener("change", renderCmsForm);
+  $("cmsMode").addEventListener("change", renderCmsForm);
+  renderCmsForm();
+
+  $("cancelCmsEditBtn").addEventListener("click", function(){
+    $("cmsEditRow").value=""; $("saveCmsBtn").textContent="💾 Save to Live App"; $("cancelCmsEditBtn").style.display="none"; renderCmsForm();
+  });
+
+  $("saveCmsBtn").addEventListener("click", function(){
+    var tp=$("cmsType").value, md=$("cmsMode").value, tk=$("cmsTarget").value, pl={mode:md};
+    if(tp==="long_qa"){
+      if(md!=="delete"){ pl.q=($("cQaQ").value||"").trim(); pl.a=($("cQaA").value||"").trim(); if(!pl.q||!pl.a){ toast("Question aur Answer likhein!"); return; } }
+      if($("cQaIdx")) pl.idx = Number($("cQaIdx").value||0);
+    } else if(tp==="summary" && md!=="delete"){
+      pl.heading = ($("cSumH").value||"").trim() || "Summary";
+      pl.items = ($("cSumPts").value||"").split("\n").map(function(s){return s.trim();}).filter(Boolean);
+      if(!pl.items.length){ toast("Summary points likhein!"); return; }
+    } else if(tp==="flashcard" && md!=="delete"){
+      pl.ch=($("cFlCh").value||"").trim(); pl.au=($("cFlAu").value||"").trim(); pl.d=($("cFlDob").value||"").trim(); pl.m=($("cFlDod").value||"").trim();
+      if(!pl.ch||!pl.au){ toast("Chapter aur Author likhein!"); return; }
+    } else if(tp==="writer" && md!=="delete"){
+      pl.sec=$("cWrSec").value; pl.ch=($("cWrCh").value||"").trim(); pl.au=($("cWrAu").value||"").trim(); pl.gen=($("cWrGen").value||"").trim(); pl.dob=($("cWrDob").value||"").trim(); pl.dod=($("cWrDod").value||"").trim();
+      if(!pl.ch||!pl.au){ toast("Chapter aur Author likhein!"); return; }
+    }
+    var er = $("cmsEditRow").value;
+    postAction({action: er ? "update_cms" : "add_cms", row: er?Number(er):undefined, type:tp, targetKey:tk, payload:pl}).then(function(){
+      toast("CMS Saved! App me live ho gaya.");
+      $("cmsEditRow").value=""; $("saveCmsBtn").textContent="💾 Save to Live App"; $("cancelCmsEditBtn").style.display="none";
+      renderCmsForm(); setTimeout(loadData, 1000);
+    });
+  });
+
+  if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(function(){}); }
+  var defPrompt = null;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault(); defPrompt = e;
+    var ib = $("installAdmBtn"); if(ib) ib.style.display = "inline-block";
+  });
+  if($("installAdmBtn")){
+    $("installAdmBtn").addEventListener("click", function(){
+      if(defPrompt){ defPrompt.prompt(); defPrompt.userChoice.then(function(){ defPrompt=null; $("installAdmBtn").style.display="none"; }); }
+      else toast("Browser menu (⋮) -> Install DIGICATION Admin par click karein!");
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
